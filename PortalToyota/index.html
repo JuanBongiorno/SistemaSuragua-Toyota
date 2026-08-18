@@ -294,8 +294,8 @@ const CFG = {
   supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJxYWJldXVyZXBhZXpydnJ2amxzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMwODM1ODIsImV4cCI6MjA5ODY1OTU4Mn0.V7IbAR36FGDwaagJ9rgfq3mKphdr6Kr1ayZtxpiCFyg',
   racksWebApp: 'https://script.google.com/macros/s/AKfycbzHD8kSEqNOPxwDpnkYz9x6kk90RENW-ZMpejVnIV1qPclbWJO8I0Fn7AOTfCdepBpPag/exec',
   mailDestino: 'logistica@suragua.com.ar',
-  // Opcional: URL de un Apps Script propio que envíe el mail. Si queda vacío se usa FormSubmit.
-  mailWebApp: ''
+  // Apps Script propio que envía el mail (ver apps-script-mail.gs). Si se vacía, se usa FormSubmit.
+  mailWebApp: 'https://script.google.com/macros/s/AKfycbx57RuVHE8vaR4ikl06N3wIPhtf1DywTYE3Adt_pxjn85I7H4TImc8MMuBLBa7XaY-2ag/exec'
 };
 
 const db = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
@@ -415,10 +415,12 @@ function pedidosCache(){
 // La 1ª vez, FormSubmit manda un mail de activación a mailDestino que hay que confirmar.
 async function notificarPorMail(asunto, datos){
   if (CFG.mailWebApp){
-    await fetch(CFG.mailWebApp, {
-      method: 'POST', mode: 'no-cors', cache: 'no-cache',
+    const res = await fetch(CFG.mailWebApp, {
+      method: 'POST', redirect: 'follow', cache: 'no-cache',
       body: JSON.stringify({ to: CFG.mailDestino, subject: asunto, data: datos })
     });
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok || r.ok !== true) throw new Error('mail');
     return true;
   }
 
