@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#001f3f">
+<link rel="icon" href="logo.png">
+<title>Portal Toyota — Suragua</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{
+  --azul-oscuro:#001f3f; --azul-marino:#003366; --celeste:#007bff; --cyan:#00d4ff;
+  --blanco:#ffffff; --amarillo:#ffc107; --verde:#28a745; --rojo:#dc3545;
+  --panel:rgba(0,26,52,.82); --borde:rgba(0,212,255,.25);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:var(--azul-oscuro);
+  color:var(--blanco);min-height:100vh;padding-bottom:90px;position:relative;
+}
+body::before{
+  content:'';position:fixed;inset:-20px;z-index:-2;
+  background:url('fondo.png') center/cover no-repeat;
+  filter:blur(4px) saturate(1.15);transform:scale(1.04);
+}
+body::after{
+  content:'';position:fixed;inset:0;z-index:-1;
+  background:linear-gradient(160deg,rgba(0,15,32,.62) 0%,rgba(0,31,63,.66) 45%,rgba(1,24,48,.72) 100%);
+}
+header{
+  position:sticky;top:0;z-index:50;background:rgba(0,20,40,.9);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--borde);padding:14px 16px 12px;text-align:center;
+}
+/* el PNG trae aire transparente arriba y abajo: se recorta con object-fit */
+header img.logo{
+  width:min(260px,62vw);height:58px;object-fit:cover;
+  display:block;margin:0 auto 10px;filter:drop-shadow(0 3px 10px rgba(0,0,0,.55));
+}
+header h1{font-size:15px;margin:0;letter-spacing:3px;text-transform:uppercase;font-weight:600}
+header small{display:block;font-size:10px;color:var(--cyan);letter-spacing:1.5px;font-weight:400;margin-top:3px}
+.net{position:absolute;top:12px;right:12px;font-size:10px;padding:5px 10px;border-radius:20px;background:rgba(40,167,69,.15);color:var(--verde);white-space:nowrap}
+.net.off{background:rgba(220,53,69,.15);color:var(--rojo)}
+main{max-width:820px;margin:0 auto;padding:18px 14px 30px}
+.view{display:none;animation:fade .25s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2.title{font-size:13px;letter-spacing:3px;text-transform:uppercase;color:var(--cyan);font-weight:600;margin:0 0 14px}
+.card{background:var(--panel);border:1px solid var(--borde);border-radius:16px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--cyan);margin-bottom:6px}
+input,textarea,select{
+  width:100%;padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.15);
+  background:rgba(255,255,255,.07);color:#fff;font-size:15px;font-family:inherit;outline:none;
+}
+input::placeholder,textarea::placeholder{color:rgba(255,255,255,.35)}
+input:focus,textarea:focus,select:focus{border-color:var(--cyan);background:rgba(255,255,255,.1)}
+select option{background:#00203f;color:#fff}
+.field{margin-bottom:12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font-family:inherit;cursor:pointer;border:none}
+.btn{
+  width:100%;padding:15px;border-radius:12px;font-size:15px;font-weight:700;letter-spacing:1px;
+  background:linear-gradient(135deg,var(--cyan),#0072ff);color:#001a33;text-transform:uppercase;
+}
+.btn:active{transform:scale(.985)}
+.btn.sec{background:rgba(255,255,255,.1);color:#fff;border:1px solid var(--borde)}
+.btn.danger{background:linear-gradient(135deg,#ff5a6e,var(--rojo));color:#fff}
+.btn.ok{background:linear-gradient(135deg,#3ddc7f,var(--verde));color:#00230f}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--borde);border-radius:14px;padding:14px;text-align:center}
+.kpi b{display:block;font-size:26px;line-height:1.1}
+.kpi span{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--cyan)}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.menu button{
+  background:var(--panel);border:1px solid var(--borde);border-radius:16px;padding:22px 14px;
+  color:#fff;text-align:left;display:flex;flex-direction:column;gap:8px;
+}
+.menu button i{font-size:22px;color:var(--cyan)}
+.menu button strong{font-size:14px}
+.menu button small{font-size:11px;color:rgba(255,255,255,.55);line-height:1.4}
+.item{
+  background:rgba(3,42,80,.88);border:1px solid rgba(255,255,255,.09);border-left:6px solid var(--cyan);
+  border-radius:12px;padding:12px 14px;margin-bottom:9px;cursor:pointer;
+}
+.item.amarillo{border-left-color:var(--amarillo)}
+.item.verde{border-left-color:var(--verde)}
+.item strong{font-size:14px;display:block;margin-bottom:5px}
+.item small{font-size:11.5px;color:rgba(255,255,255,.7);display:block;margin-top:3px;line-height:1.5}
+.item small b{color:var(--cyan);font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px}
+.dot.amarillo{background:var(--amarillo)}.dot.verde{background:var(--verde)}
+.empty{text-align:center;padding:34px 10px;color:rgba(255,255,255,.4);font-size:13px}
+.empty i{display:block;font-size:32px;margin-bottom:10px;opacity:.4}
+nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:60;display:flex;
+  background:rgba(0,17,34,.96);backdrop-filter:blur(14px);border-top:1px solid var(--borde);
+  padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+}
+nav button{
+  flex:1;background:none;color:rgba(255,255,255,.45);font-size:9.5px;letter-spacing:.5px;
+  padding:8px 2px;text-transform:uppercase;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+}
+nav button i{font-size:17px;line-height:1}
+nav button.active{color:var(--cyan)}
+.modal{position:fixed;inset:0;background:rgba(0,10,20,.94);backdrop-filter:blur(6px);z-index:100;display:none;overflow-y:auto;padding:18px}
+.modal.open{display:block}
+.modal-box{max-width:640px;margin:0 auto;background:#00203f;border:1px solid var(--borde);border-radius:18px;padding:18px}
+.report{background:rgba(255,255,255,.07);border-radius:12px;padding:14px;font-size:13.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.toast{
+  position:fixed;left:50%;bottom:-100px;transform:translateX(-50%);z-index:200;
+  padding:13px 24px;border-radius:50px;font-weight:700;font-size:13px;color:#001a33;
+  background:var(--cyan);box-shadow:0 10px 30px rgba(0,0,0,.5);transition:bottom .35s ease;max-width:92vw;text-align:center;
+}
+.toast.show{bottom:100px}
+.tag{display:inline-block;font-size:10px;padding:3px 9px;border-radius:20px;background:rgba(0,212,255,.14);color:var(--cyan);margin-right:5px}
+.tag.warn{background:rgba(255,193,7,.15);color:var(--amarillo)}
+.tag.ok{background:rgba(40,167,69,.15);color:var(--verde)}
+.loader{text-align:center;padding:26px;color:var(--cyan);font-size:12px;letter-spacing:1px}
+.loader i{animation:spin 1s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+hr.sep{border:none;border-top:1px solid rgba(255,255,255,.08);margin:16px 0}
+.hint{font-size:11px;color:rgba(255,255,255,.45);line-height:1.6;margin-top:8px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;padding:11px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--borde);color:rgba(255,255,255,.6);font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.tabs button.active{background:rgba(0,212,255,.16);color:var(--cyan)}
+.item.click{cursor:pointer}
+.item.click:active{background:rgba(255,255,255,.09)}
+.chev{float:right;color:var(--cyan);opacity:.6;font-size:12px}
+.modal-box a{color:var(--cyan)}
+</style>
+</head>
+<body>
+
+<header>
+  <img class="logo" src="logo.png" alt="Suragua">
+  <h1>Portal Toyota</h1>
+  <small id="hdr-sub">Sistema integral · Suragua</small>
+  <div class="net" id="net"><i class="fa-solid fa-wifi"></i> En línea</div>
+</header>
+
+<main>
+
+  <!-- ══════════ INICIO ══════════ -->
+  <section class="view active" id="v-inicio">
+    <div class="kpis">
+      <div class="kpi"><b id="k-maq">–</b><span>Máquinas</span></div>
+      <div class="kpi"><b id="k-abiertas" style="color:var(--amarillo)">–</b><span>Fallas abiertas</span></div>
+      <div class="kpi"><b id="k-cerradas" style="color:var(--verde)">–</b><span>Fallas resueltas</span></div>
+      <div class="kpi"><b id="k-racks">–</b><span>Racks repuestos</span></div>
+    </div>
+
+    <h2 class="title">Secciones</h2>
+    <div class="menu">
+      <button onclick="go('consulta')">
+        <i class="fa-solid fa-magnifying-glass-chart"></i>
+        <strong>Consultar máquina</strong>
+        <small>Último mantenimiento e histórico por ID de dispenser</small>
+      </button>
+      <button onclick="go('reportar')">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <strong>Reportar falla</strong>
+        <small>Cargar una rotura o problema de una máquina</small>
+      </button>
+      <button onclick="go('fallas')">
+        <i class="fa-solid fa-clipboard-list"></i>
+        <strong>Reportes de falla</strong>
+        <small>Estado y detalle de los reportes cargados</small>
+      </button>
+      <button onclick="go('racks')">
+        <i class="fa-solid fa-boxes-stacked"></i>
+        <strong>Reposición de racks</strong>
+        <small>Consultar reposiciones y pedir la reposición de un rack</small>
+      </button>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <label>Acceso rápido por QR</label>
+      <div class="hint">Los códigos QR de las máquinas pueden apuntar a esta página agregando <b>?id=NUMERO</b> al final de la URL. El portal abre automáticamente la ficha de esa máquina.</div>
+    </div>
+  </section>
+
+  <!-- ══════════ CONSULTA MÁQUINA ══════════ -->
+  <section class="view" id="v-consulta">
+    <h2 class="title">Consulta de máquina</h2>
+    <div class="card">
+      <div class="field">
+        <label>ID del dispenser / máquina</label>
+        <input id="q-id" type="text" inputmode="numeric" placeholder="Ej: 412" autocomplete="off">
+      </div>
+      <button class="btn" onclick="buscarMaquina()"><i class="fa-solid fa-magnifying-glass"></i> Buscar</button>
+    </div>
+    <div id="q-res"></div>
+  </section>
+
+  <!-- ══════════ REPORTAR FALLA ══════════ -->
+  <section class="view" id="v-reportar">
+    <h2 class="title">Reportar falla</h2>
+    <div class="card">
+      <div class="field"><label>ID del dispenser *</label><input id="r-id" type="text" inputmode="numeric" placeholder="Ej: 412"></div>
+      <div class="field"><label>Quién reporta / cliente *</label><input id="r-usuario" type="text" placeholder="Nombre o sector que reporta"></div>
+      <div class="row">
+        <div class="field"><label>Sector</label><input id="r-sector" type="text" placeholder="Ej: Welding"></div>
+        <div class="field"><label>Lugar específico</label><input id="r-lugar" type="text" placeholder="Ej: Columna B-19"></div>
+      </div>
+      <div class="field"><label>Desperfecto / rotura *</label><textarea id="r-desperfecto" rows="3" placeholder="Describí el problema de la máquina"></textarea></div>
+      <div class="field"><label>Observaciones</label><textarea id="r-obs" rows="2" placeholder="Datos adicionales"></textarea></div>
+      <div class="row">
+        <div class="field"><label>Contacto</label><input id="r-contacto" type="text" placeholder="Interno / teléfono"></div>
+        <div class="field"><label>Extra</label><input id="r-extra" type="text" placeholder="Opcional"></div>
+      </div>
+      <button class="btn danger" id="btn-reportar" onclick="enviarReporte()"><i class="fa-solid fa-paper-plane"></i> Enviar reporte</button>
+      <div class="hint">El reporte se envía por mail a logística. Si no hay conexión queda guardado en el dispositivo y se sube solo cuando vuelve internet.</div>
+    </div>
+  </section>
+
+  <!-- ══════════ FALLAS ══════════ -->
+  <section class="view" id="v-fallas">
+    <h2 class="title">Reportes de falla</h2>
+    <div class="card">
+      <div class="row">
+        <div class="field"><label>Filtrar por fecha</label><input id="f-fecha" type="date"></div>
+        <div class="field"><label>Filtrar por ID</label><input id="f-id" type="text" inputmode="numeric" placeholder="Ej: 412"></div>
+      </div>
+      <button class="btn sec" onclick="limpiarFiltrosFallas()"><i class="fa-solid fa-eraser"></i> Limpiar filtros</button>
+    </div>
+    <div id="f-lista"><div class="loader"><i class="fa-solid fa-circle-notch"></i> Cargando reportes…</div></div>
+  </section>
+
+  <!-- ══════════ RACKS ══════════ -->
+  <section class="view" id="v-racks">
+    <h2 class="title">Reposición de racks</h2>
+
+    <div class="tabs">
+      <button class="active" data-t="consultar" onclick="tabRack('consultar')"><i class="fa-solid fa-magnifying-glass"></i> Consultar</button>
+      <button data-t="cargar" onclick="tabRack('cargar')"><i class="fa-solid fa-plus"></i> Cargar</button>
+    </div>
+
+    <div id="rk-tab-consultar">
+      <div class="card">
+        <div class="row">
+          <div class="field"><label>Nro de rack</label><input id="rq-rack" type="text" inputmode="numeric" placeholder="Ej: 24" autocomplete="off"></div>
+          <div class="field"><label>Sector</label><input id="rq-sector" type="text" placeholder="Ej: frame" autocomplete="off"></div>
+        </div>
+        <button class="btn sec" onclick="limpiarFiltrosRacks()"><i class="fa-solid fa-eraser"></i> Limpiar filtros</button>
+      </div>
+      <div id="rq-res"><div class="loader"><i class="fa-solid fa-circle-notch"></i> Cargando reposiciones…</div></div>
+    </div>
+
+    <div id="rk-tab-cargar" style="display:none">
+    <div class="card">
+      <div class="field">
+        <label>Nro de rack *</label>
+        <select id="rk-rack"><option value="">Seleccionar rack…</option></select>
+      </div>
+      <div class="field"><label>Sector *</label><input id="rk-sector" type="text" placeholder="Ej: frame"></div>
+      <div class="field"><label>Lugar *</label><input id="rk-lugar" type="text" placeholder="Ej: al lado de la máquina de coca"></div>
+      <div class="field"><label>Pedido *</label><textarea id="rk-pedido" rows="3" placeholder="Qué se necesita reponer"></textarea></div>
+      <button class="btn" id="rk-btn-enviar" onclick="enviarRack()"><i class="fa-solid fa-paper-plane"></i> Enviar pedido</button>
+      <div class="hint">El pedido se registra en la planilla de racks y se envía por mail a logística.</div>
+    </div>
+    </div>
+  </section>
+
+</main>
+
+<nav>
+  <button class="active" data-v="inicio" onclick="go('inicio')"><i class="fa-solid fa-house"></i>Inicio</button>
+  <button data-v="consulta" onclick="go('consulta')"><i class="fa-solid fa-magnifying-glass"></i>Máquina</button>
+  <button data-v="reportar" onclick="go('reportar')"><i class="fa-solid fa-triangle-exclamation"></i>Reportar</button>
+  <button data-v="fallas" onclick="go('fallas')"><i class="fa-solid fa-clipboard-list"></i>Fallas</button>
+  <button data-v="racks" onclick="go('racks')"><i class="fa-solid fa-boxes-stacked"></i>Racks</button>
+</nav>
+
+<div class="modal" id="modal" onclick="if(event.target===this)cerrarModal()">
+  <div class="modal-box">
+    <div id="modal-body"></div>
+    <button class="btn sec" style="margin-top:14px" onclick="cerrarModal()">Cerrar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ═══════════════ CONFIGURACIÓN ═══════════════ */
+const CFG = {
+  sheetId: '1yty5z0D0KoKNUNEGVp5RLQYTV0zR1Oe3ici96W2Hvqg',
+  sheetGid: '2119377470',
+  racksSheetId: '1MbnWYwj9f0B_8x2uC08psKHDvjjQFtwGQZVbULCNQ8k',
+  racksSheetGid: '0',
+  supabaseUrl: 'https://bqabeuurepaezrvrvjls.supabase.co',
+  supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJxYWJldXVyZXBhZXpydnJ2amxzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMwODM1ODIsImV4cCI6MjA5ODY1OTU4Mn0.V7IbAR36FGDwaagJ9rgfq3mKphdr6Kr1ayZtxpiCFyg',
+  racksWebApp: 'https://script.google.com/macros/s/AKfycbzHD8kSEqNOPxwDpnkYz9x6kk90RENW-ZMpejVnIV1qPclbWJO8I0Fn7AOTfCdepBpPag/exec',
+  mailDestino: 'logistica@suragua.com.ar',
+  // Opcional: URL de un Apps Script propio que envíe el mail. Si queda vacío se usa FormSubmit.
+  mailWebApp: ''
+};
+
+const db = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+
+let mantenimientos = [];  // desde Google Sheet
+let racks = [];           // desde Google Sheet de racks
+let pedidos = [];         // desde Supabase
+
+/* ═══════════════ NAVEGACIÓN ═══════════════ */
+function go(v){
+  document.querySelectorAll('.view').forEach(e => e.classList.remove('active'));
+  document.getElementById('v-' + v).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+  window.scrollTo(0, 0);
+}
+
+function toast(msg, color = '#00d4ff'){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = color;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 3800);
+}
+
+function cerrarModal(){ document.getElementById('modal').classList.remove('open'); }
+function abrirModal(html){
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal').classList.add('open');
+}
+
+function esc(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ═══════════════ ESTADO DE RED ═══════════════ */
+function pintarRed(){
+  const el = document.getElementById('net');
+  const on = navigator.onLine;
+  el.className = 'net' + (on ? '' : ' off');
+  const pend = colaPendiente().length;
+  el.innerHTML = on
+    ? (pend ? `<i class="fa-solid fa-cloud-arrow-up"></i> ${pend} pendiente(s)` : '<i class="fa-solid fa-wifi"></i> En línea')
+    : '<i class="fa-solid fa-plug-circle-xmark"></i> Sin conexión';
+}
+window.addEventListener('online', () => { pintarRed(); procesarCola(); });
+window.addEventListener('offline', pintarRed);
+
+/* ═══════════════ MANTENIMIENTOS (Google Sheet) ═══════════════ */
+async function leerSheet(id, gid){
+  const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&headers=1&gid=${gid}`;
+  const res = await fetch(url);
+  const txt = await res.text();
+  const json = JSON.parse(txt.substring(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+  return json.table.rows || [];
+}
+
+function celda(c, i){ return c[i] ? (c[i].f ?? c[i].v ?? '') : ''; }
+
+async function cargarMantenimientos(){
+  const rows = await leerSheet(CFG.sheetId, CFG.sheetGid);
+
+  mantenimientos = rows.map((r, idx) => {
+    const c = r.c || [];
+    return {
+      key: 'm' + idx,
+      timestamp: celda(c, 0),
+      usuario: celda(c, 1),
+      id: String(c[2] && c[2].v != null ? c[2].v : '').replace(/\.0$/, '').trim(),
+      fecha: celda(c, 3),
+      lugar: String(celda(c, 4)).trim(),
+      sector: String(celda(c, 5)).trim(),
+      observaciones: String(celda(c, 6)).trim()
+    };
+  }).filter(m => m.id);
+
+  // Más reciente primero
+  mantenimientos.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+}
+
+/* ═══════════════ RACKS (Google Sheet) ═══════════════ */
+async function cargarRacks(){
+  const rows = await leerSheet(CFG.racksSheetId, CFG.racksSheetGid);
+
+  racks = rows.map((r, idx) => {
+    const c = r.c || [];
+    return {
+      key: 'r' + idx,
+      fecha: celda(c, 0),
+      rack: String(c[1] && c[1].v != null ? c[1].v : '').replace(/\.0$/, '').trim(),
+      llenos: celda(c, 2),
+      vacios: celda(c, 3),
+      sector: String(celda(c, 4)).trim(),
+      lugar: String(celda(c, 5)).trim(),
+      observaciones: String(celda(c, 6)).trim(),
+      operador: String(celda(c, 7)).trim(),
+      foto: String(celda(c, 8)).trim()
+    };
+  }).filter(r => r.rack || r.fecha);
+
+  racks.reverse(); // el sheet crece hacia abajo: más reciente primero
+}
+
+/* ═══════════════ PEDIDOS / FALLAS (Supabase) ═══════════════ */
+async function cargarPedidos(){
+  const { data, error } = await db.from('pedidos').select('*').order('fecha', { ascending: false });
+  if (error) throw error;
+  pedidos = data || [];
+  localStorage.setItem('cache_pedidos', JSON.stringify(pedidos));
+}
+
+function pedidosCache(){
+  try { return JSON.parse(localStorage.getItem('cache_pedidos') || '[]'); } catch { return []; }
+}
+
+/* ═══════════════ NOTIFICACIÓN POR MAIL ═══════════════ */
+// La 1ª vez, FormSubmit manda un mail de activación a mailDestino que hay que confirmar.
+async function notificarPorMail(asunto, datos){
+  if (CFG.mailWebApp){
+    await fetch(CFG.mailWebApp, {
+      method: 'POST', mode: 'no-cors', cache: 'no-cache',
+      body: JSON.stringify({ to: CFG.mailDestino, subject: asunto, data: datos })
+    });
+    return true;
+  }
+
+  const res = await fetch('https://formsubmit.co/ajax/' + CFG.mailDestino, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({ _subject: asunto, _template: 'table', ...datos })
+  });
+  if (!res.ok) throw new Error('mail');
+  return true;
+}
+
+/* ═══════════════ COLA OFFLINE ═══════════════ */
+function colaPendiente(){
+  try { return JSON.parse(localStorage.getItem('cola_reportes') || '[]'); } catch { return []; }
+}
+function guardarCola(c){ localStorage.setItem('cola_reportes', JSON.stringify(c)); }
+
+async function procesarCola(){
+  if (!navigator.onLine) return;
+  const cola = colaPendiente();
+  if (!cola.length) return;
+  const quedan = [];
+  for (const item of cola){
+    const { error } = await db.from('pedidos').insert([item]);
+    if (error) quedan.push(item);
+  }
+  guardarCola(quedan);
+  pintarRed();
+  if (quedan.length < cola.length){
+    toast('Reportes pendientes sincronizados', '#3ddc7f');
+    await cargarPedidos().catch(() => {});
+    render();
+  }
+}
+
+/* ═══════════════ CONSULTA DE MÁQUINA ═══════════════ */
+function buscarMaquina(id){
+  const q = String(id ?? document.getElementById('q-id').value).replace(/\D/g, '').trim();
+  const cont = document.getElementById('q-res');
+  if (!q){ cont.innerHTML = ''; return toast('Ingresá un ID de máquina', '#ffc107'); }
+  document.getElementById('q-id').value = q;
+
+  const hist = mantenimientos.filter(m => m.id === q);
+  const fallas = pedidos.filter(p => String(p.dispenser_id || '').replace(/\D/g, '') === q);
+
+  if (!hist.length && !fallas.length){
+    cont.innerHTML = `<div class="card empty"><i class="fa-solid fa-circle-question"></i>
+      No se encontraron registros para la máquina <b>${esc(q)}</b>.</div>`;
+    return;
+  }
+
+  const ult = hist[0];
+  const abiertas = fallas.filter(f => (f.estado || '').toUpperCase() !== 'VERDE');
+
+  let html = `<div class="card">
+    <span class="tag">Máquina ${esc(q)}</span>
+    <span class="tag ${abiertas.length ? 'warn' : 'ok'}">${abiertas.length ? abiertas.length + ' falla(s) abierta(s)' : 'Sin fallas abiertas'}</span>
+    <hr class="sep">
+    <label>Último mantenimiento</label>`;
+
+  html += ult
+    ? `<div class="report">Fecha del mantenimiento: ${esc(ult.fecha)}
+Cargado: ${esc(ult.timestamp) || '—'}
+Sector: ${esc(ult.sector) || '—'}
+Lugar: ${esc(ult.lugar) || '—'}
+Observaciones: ${esc(ult.observaciones) || '—'}
+Registrado por: ${esc(ult.usuario) || '—'}</div>`
+    : `<div class="hint">Sin mantenimientos registrados para esta máquina.</div>`;
+
+  html += `<button class="btn danger" style="margin-top:14px" onclick="reportarDesde('${esc(q)}','${esc(ult ? ult.sector : '')}','${esc(ult ? ult.lugar : '')}')">
+    <i class="fa-solid fa-triangle-exclamation"></i> Reportar falla de esta máquina</button></div>`;
+
+  html += `<div class="card"><label>Histórico de mantenimientos (${hist.length})</label>`;
+  html += hist.length
+    ? hist.map(m => `<div class="item click" onclick="verMantenimiento('${m.key}')">
+        <strong>${esc(m.fecha)}<i class="fa-solid fa-chevron-right chev"></i></strong>
+        <small><b>Cargado:</b> ${esc(m.timestamp) || '—'}</small>
+        <small><b>Sector:</b> ${esc(m.sector) || '—'}</small>
+        <small><b>Lugar:</b> ${esc(m.lugar) || '—'}</small>
+        <small><b>Observaciones:</b> ${esc(m.observaciones) || '—'}</small>
+        <small><b>Registrado por:</b> ${esc(m.usuario) || '—'}</small>
+      </div>`).join('')
+    : `<div class="hint">Sin registros.</div>`;
+  html += `</div>`;
+
+  html += `<div class="card"><label>Reportes de falla (${fallas.length})</label>`;
+  html += fallas.length
+    ? fallas.map(f => itemFalla(f)).join('')
+    : `<div class="hint">Sin reportes de falla para esta máquina.</div>`;
+  html += `</div>`;
+
+  cont.innerHTML = html;
+}
+
+function reportarDesde(id, sector, lugar){
+  document.getElementById('r-id').value = id;
+  document.getElementById('r-sector').value = sector || '';
+  document.getElementById('r-lugar').value = lugar || '';
+  go('reportar');
+}
+
+function verMantenimiento(key){
+  const m = mantenimientos.find(x => x.key === key);
+  if (!m) return;
+
+  abrirModal(`<h2 class="title">Detalle de mantenimiento</h2>
+  <div class="report">Máquina: ${esc(m.id)}
+Fecha del mantenimiento: ${esc(m.fecha || '—')}
+Cargado: ${esc(m.timestamp || '—')}
+Sector: ${esc(m.sector) || '—'}
+Lugar: ${esc(m.lugar) || '—'}
+
+Observaciones:
+${esc(m.observaciones) || 'Sin observaciones'}
+
+Registrado por: ${esc(m.usuario) || '—'}</div>
+  <button class="btn danger" style="margin-top:14px" onclick="cerrarModal();reportarDesde('${esc(m.id)}','${esc(m.sector)}','${esc(m.lugar)}')">
+    <i class="fa-solid fa-triangle-exclamation"></i> Reportar falla de esta máquina</button>`);
+}
+
+/* ═══════════════ LISTA DE FALLAS ═══════════════ */
+function itemFalla(p){
+  const estado = (p.estado || 'AMARILLO').toUpperCase() === 'VERDE' ? 'verde' : 'amarillo';
+  return `<div class="item ${estado}" onclick="verFalla('${esc(p.id)}')">
+    <strong><span class="dot ${estado}"></span>Máquina ${esc(p.dispenser_id)} — ${esc(p.cliente_usuario || '')}<i class="fa-solid fa-chevron-right chev"></i></strong>
+    <small><b>Fecha:</b> ${esc(p.fecha || '—')}</small>
+    <small><b>Sector:</b> ${esc(p.sector || '—')} · <b>Lugar:</b> ${esc(p.lugar || '—')}</small>
+    <small><b>Falla:</b> ${esc(p.desperfecto || '—')}</small>
+    <small><b>Observaciones:</b> ${esc(p.observaciones || '—')}</small>
+    <small><b>Contacto:</b> ${esc(p.contacto || '—')}</small>
+    <small><b>Estado:</b> ${estado === 'verde' ? 'Resuelto' : 'Pendiente'}${p.tech_responsable ? ' · <b>Técnico:</b> ' + esc(p.tech_responsable) : ''}</small>
+  </div>`;
+}
+
+function renderFallas(){
+  const cont = document.getElementById('f-lista');
+  const fFecha = document.getElementById('f-fecha').value;
+  const fId = document.getElementById('f-id').value.replace(/\D/g, '');
+
+  const lista = pedidos.filter(p =>
+    (!fFecha || String(p.fecha || '').startsWith(fFecha)) &&
+    (!fId || String(p.dispenser_id || '').replace(/\D/g, '').includes(fId))
+  );
+
+  cont.innerHTML = lista.length
+    ? lista.map(itemFalla).join('')
+    : `<div class="card empty"><i class="fa-solid fa-clipboard"></i>No hay reportes con esos filtros.</div>`;
+}
+
+function limpiarFiltrosFallas(){
+  document.getElementById('f-fecha').value = '';
+  document.getElementById('f-id').value = '';
+  renderFallas();
+}
+
+function verFalla(id){
+  const p = pedidos.find(x => String(x.id) === String(id));
+  if (!p) return;
+  const estado = (p.estado || 'AMARILLO').toUpperCase();
+  const resuelto = estado === 'VERDE';
+
+  let html = `<h2 class="title">Reporte de falla</h2>
+
+  <label>Datos del reporte · cargado por el usuario</label>
+  <div class="report">Fecha: ${esc(p.fecha || '—')}
+Máquina: ${esc(p.dispenser_id || '—')}
+Reportado por: ${esc(p.cliente_usuario || '—')}
+Sector: ${esc(p.sector || '—')}
+Lugar: ${esc(p.lugar || '—')}
+Contacto: ${esc(p.contacto || '—')}
+
+Falla reportada:
+${esc(p.desperfecto || '—')}
+
+Observaciones del reporte:
+${esc(p.observaciones || '—')}</div>
+
+  <label style="margin-top:16px">Trabajo del servicio técnico</label>
+  <div class="report" style="border-left:4px solid var(--${resuelto ? 'verde' : 'amarillo'})">Estado: ${resuelto ? 'RESUELTO' : 'PENDIENTE DE RESOLUCIÓN'}
+Responsable: ${esc(p.tech_responsable || '—')}
+
+Acciones realizadas:
+${esc(p.tech_acciones || '—')}
+
+Observaciones del técnico:
+${esc(p.tech_obs || '—')}</div>`;
+
+  if (p.tech_foto_url)
+    html += `<label style="margin-top:14px">Foto del equipo (técnico)</label><img src="${esc(p.tech_foto_url)}" style="width:100%;border-radius:12px">`;
+  if (p.tech_firma_url)
+    html += `<label style="margin-top:14px">Firma de conformidad </label><img src="${esc(p.tech_firma_url)}" style="width:100%;background:#fff;border-radius:12px">`;
+
+  abrirModal(html);
+}
+
+/* ═══════════════ ENVIAR REPORTE DE FALLA ═══════════════ */
+async function enviarReporte(){
+  const nuevo = {
+    dispenser_id: document.getElementById('r-id').value.trim(),
+    cliente_usuario: document.getElementById('r-usuario').value.trim(),
+    sector: document.getElementById('r-sector').value.trim(),
+    lugar: document.getElementById('r-lugar').value.trim(),
+    desperfecto: document.getElementById('r-desperfecto').value.trim(),
+    observaciones: document.getElementById('r-obs').value.trim(),
+    contacto: document.getElementById('r-contacto').value.trim(),
+    extra: document.getElementById('r-extra').value.trim(),
+    estado: 'AMARILLO',
+    fecha: new Date().toISOString().split('T')[0]
+  };
+
+  if (!nuevo.dispenser_id || !nuevo.cliente_usuario || !nuevo.desperfecto)
+    return toast('Completá ID, quién reporta y el desperfecto', '#ffc107');
+
+  const btn = document.getElementById('btn-reportar');
+  btn.disabled = true;
+
+  let ok = false;
+  if (navigator.onLine){
+    const { error } = await db.from('pedidos').insert([nuevo]);
+    ok = !error;
+  }
+  if (!ok){
+    const cola = colaPendiente();
+    cola.push(nuevo);
+    guardarCola(cola);
+  }
+
+  let mailOk = false;
+  if (navigator.onLine){
+    try {
+      await notificarPorMail(`Falla máquina ${nuevo.dispenser_id} — Portal Toyota`, {
+        'Maquina': nuevo.dispenser_id,
+        'Reportado por': nuevo.cliente_usuario,
+        'Fecha': nuevo.fecha,
+        'Sector': nuevo.sector || '-',
+        'Lugar': nuevo.lugar || '-',
+        'Desperfecto': nuevo.desperfecto,
+        'Observaciones': nuevo.observaciones || '-',
+        'Contacto': nuevo.contacto || '-',
+        'Extra': nuevo.extra || '-'
+      });
+      mailOk = true;
+    } catch { /* el reporte igual quedó registrado */ }
+  }
+
+  ['r-id','r-usuario','r-sector','r-lugar','r-desperfecto','r-obs','r-contacto','r-extra']
+    .forEach(id => document.getElementById(id).value = '');
+
+  btn.disabled = false;
+  toast(
+    ok ? (mailOk ? 'Reporte enviado y notificado por mail' : 'Reporte enviado (mail pendiente)')
+       : 'Guardado sin conexión, se subirá solo',
+    ok ? '#3ddc7f' : '#ffc107'
+  );
+
+  if (ok) await cargarPedidos().catch(() => {});
+  pintarRed();
+  render();
+}
+
+/* ═══════════════ RACKS ═══════════════ */
+function tabRack(t){
+  document.getElementById('rk-tab-consultar').style.display = t === 'consultar' ? '' : 'none';
+  document.getElementById('rk-tab-cargar').style.display = t === 'cargar' ? '' : 'none';
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.t === t));
+}
+
+function renderRacks(){
+  const cont = document.getElementById('rq-res');
+  const fRack = document.getElementById('rq-rack').value.replace(/\D/g, '');
+  const fSector = document.getElementById('rq-sector').value.trim().toLowerCase();
+
+  const lista = racks.filter(r =>
+    (!fRack || r.rack === fRack) &&
+    (!fSector || (r.sector + ' ' + r.lugar).toLowerCase().includes(fSector))
+  );
+
+  if (!lista.length){
+    cont.innerHTML = `<div class="card empty"><i class="fa-solid fa-boxes-stacked"></i>
+      ${racks.length ? 'No hay reposiciones con esos filtros.' : 'No se pudieron cargar las reposiciones.'}</div>`;
+    return;
+  }
+
+  let head = '';
+  if (fRack){
+    const u = lista[0];
+    head = `<div class="card">
+      <span class="tag">Rack ${esc(fRack)}</span>
+      <span class="tag ok">${lista.length} reposición(es)</span>
+      <hr class="sep">
+      <label>Última reposición</label>
+      <div class="report">Fecha: ${esc(u.fecha)}
+Llenos: ${esc(u.llenos)}   ·   Vacíos: ${esc(u.vacios)}
+Sector: ${esc(u.sector) || '—'}
+Lugar: ${esc(u.lugar) || '—'}
+Observaciones: ${esc(u.observaciones) || '—'}
+Operador: ${esc(u.operador) || '—'}</div>
+    </div>`;
+  }
+
+  cont.innerHTML = head + `<div class="card"><label>Historial de reposiciones (${lista.length})</label>` +
+    lista.slice(0, 200).map(r => `<div class="item click verde" onclick="verRack('${r.key}')">
+      <strong>Rack ${esc(r.rack)}<i class="fa-solid fa-chevron-right chev"></i></strong>
+      <small><b>Fecha:</b> ${esc(r.fecha) || '—'}</small>
+      <small><b>Llenos:</b> ${esc(r.llenos)} · <b>Vacíos:</b> ${esc(r.vacios)}</small>
+      <small><b>Sector:</b> ${esc(r.sector) || '—'} · <b>Lugar:</b> ${esc(r.lugar) || '—'}</small>
+      <small><b>Observaciones:</b> ${esc(r.observaciones) || '—'}</small>
+      <small><b>Operador:</b> ${esc(r.operador) || '—'}${/^https?:/.test(r.foto) ? ' · <i class="fa-solid fa-image"></i> con foto' : ''}</small>
+    </div>`).join('') +
+    (lista.length > 200 ? `<div class="hint">Mostrando las 200 más recientes. Filtrá por rack o sector para afinar.</div>` : '') +
+    `</div>`;
+}
+
+function limpiarFiltrosRacks(){
+  document.getElementById('rq-rack').value = '';
+  document.getElementById('rq-sector').value = '';
+  renderRacks();
+}
+
+function verRack(key){
+  const r = racks.find(x => x.key === key);
+  if (!r) return;
+
+  let html = `<h2 class="title">Reposición de rack</h2>
+  <div class="report">Rack: ${esc(r.rack)}
+Fecha: ${esc(r.fecha || '—')}
+Llenos: ${esc(r.llenos)}
+Vacíos: ${esc(r.vacios)}
+Sector: ${esc(r.sector) || '—'}
+Lugar: ${esc(r.lugar) || '—'}
+Operador: ${esc(r.operador) || '—'}
+
+Observaciones:
+${esc(r.observaciones) || '—'}</div>`;
+
+  if (/^https?:/.test(r.foto))
+    html += `<a class="btn sec" style="display:block;text-align:center;margin-top:14px;text-decoration:none;line-height:1.4"
+      href="${esc(r.foto)}" target="_blank" rel="noopener"><i class="fa-solid fa-image"></i> Ver foto del rack</a>`;
+
+  abrirModal(html);
+}
+
+function llenarSelectRacks(){
+  const sel = document.getElementById('rk-rack');
+  const nros = [...new Set(racks.map(r => r.rack).filter(Boolean))]
+    .sort((a, b) => Number(a) - Number(b));
+  sel.innerHTML = '<option value="">Seleccionar rack…</option>' +
+    nros.map(n => `<option value="${esc(n)}">Rack ${esc(n)}</option>`).join('');
+}
+
+// Autocompleta sector y lugar con la última reposición conocida del rack elegido
+function alElegirRack(){
+  const nro = document.getElementById('rk-rack').value;
+  const ult = racks.find(r => r.rack === nro);
+  if (!ult) return;
+  const s = document.getElementById('rk-sector'), l = document.getElementById('rk-lugar');
+  if (!s.value) s.value = ult.sector || '';
+  if (!l.value) l.value = ult.lugar || '';
+}
+
+async function enviarRack(){
+  const p = {
+    rack: document.getElementById('rk-rack').value.trim(),
+    sector: document.getElementById('rk-sector').value.trim(),
+    lugar: document.getElementById('rk-lugar').value.trim(),
+    pedido: document.getElementById('rk-pedido').value.trim()
+  };
+
+  if (!p.rack) return toast('Seleccioná el nro de rack', '#ffc107');
+  if (!p.sector || !p.lugar || !p.pedido) return toast('Completá sector, lugar y pedido', '#ffc107');
+
+  const btn = document.getElementById('rk-btn-enviar');
+  btn.disabled = true;
+  toast('Enviando pedido…');
+
+  // 'observaciones' es la columna donde la planilla actual guarda el texto libre
+  fetch(CFG.racksWebApp, {
+    method: 'POST', mode: 'no-cors', cache: 'no-cache',
+    body: JSON.stringify({ ...p, observaciones: 'PEDIDO: ' + p.pedido, operador: '', llenos: '', vacios: '', imagen: '' })
+  }).catch(() => {});
+
+  try {
+    await notificarPorMail(`Pedido de reposición — Rack ${p.rack} — Portal Toyota`, {
+      'Nro de rack': p.rack,
+      'Sector': p.sector,
+      'Lugar': p.lugar,
+      'Pedido': p.pedido,
+      'Fecha': new Date().toLocaleString('es-AR')
+    });
+    toast('Pedido enviado y notificado por mail', '#3ddc7f');
+  } catch {
+    toast('Pedido registrado, pero falló el mail', '#ffc107');
+  }
+
+  document.getElementById('rk-rack').value = '';
+  ['rk-sector','rk-lugar','rk-pedido'].forEach(id => document.getElementById(id).value = '');
+  btn.disabled = false;
+}
+
+/* ═══════════════ RENDER GENERAL ═══════════════ */
+function render(){
+  document.getElementById('k-maq').textContent = new Set(mantenimientos.map(m => m.id)).size;
+  document.getElementById('k-abiertas').textContent = pedidos.filter(p => (p.estado || '').toUpperCase() !== 'VERDE').length;
+  document.getElementById('k-cerradas').textContent = pedidos.filter(p => (p.estado || '').toUpperCase() === 'VERDE').length;
+  document.getElementById('k-racks').textContent = racks.length;
+  renderFallas();
+  renderRacks();
+  llenarSelectRacks();
+}
+
+/* ═══════════════ INICIO ═══════════════ */
+(async function init(){
+  pintarRed();
+  pedidos = pedidosCache();
+
+  document.getElementById('f-fecha').addEventListener('change', renderFallas);
+  document.getElementById('f-id').addEventListener('input', renderFallas);
+  document.getElementById('rq-rack').addEventListener('input', renderRacks);
+  document.getElementById('rq-sector').addEventListener('input', renderRacks);
+  document.getElementById('rk-rack').addEventListener('change', alElegirRack);
+  document.getElementById('q-id').addEventListener('keydown', e => { if (e.key === 'Enter') buscarMaquina(); });
+
+  const tareas = await Promise.allSettled([cargarMantenimientos(), cargarPedidos(), cargarRacks()]);
+  if (tareas[0].status === 'rejected')
+    toast('No se pudo leer la planilla de mantenimientos', '#ff4444');
+  if (tareas[1].status === 'rejected')
+    toast('Sin conexión con la base de fallas, mostrando datos guardados', '#ffc107');
+  if (tareas[2].status === 'rejected')
+    toast('No se pudo leer la planilla de racks', '#ff4444');
+
+  render();
+  procesarCola();
+
+  const qs = new URLSearchParams(location.search).get('id');
+  if (qs){ go('consulta'); buscarMaquina(qs); }
+})();
+</script>
+</body>
+</html>

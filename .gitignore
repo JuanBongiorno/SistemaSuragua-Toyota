@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.env
+
+# Apps originales: cada una tiene su propio repositorio
+AppMantenimientos/
+RacksToyotaV3/
