@@ -14,6 +14,7 @@
   --panel:rgba(0,26,52,.82); --borde:rgba(0,212,255,.25);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;max-width:100%;overflow-x:hidden}
 body{
   margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
   background:var(--azul-oscuro);
@@ -129,6 +130,14 @@ hr.sep{border:none;border-top:1px solid rgba(255,255,255,.08);margin:16px 0}
 .item.click:active{background:rgba(255,255,255,.09)}
 .chev{float:right;color:var(--cyan);opacity:.6;font-size:12px}
 .modal-box a{color:var(--cyan)}
+@media (max-width:600px){
+  main{width:100%;padding-left:12px;padding-right:12px}
+  .row{grid-template-columns:minmax(0,1fr)}
+  .menu{grid-template-columns:minmax(0,1fr)}
+  .card,.kpi,.menu button,.item{min-width:0}
+  input,textarea,select,.btn{max-width:100%;min-width:0}
+  .title{overflow-wrap:anywhere}
+}
 </style>
 </head>
 <body>
@@ -684,19 +693,30 @@ function tabRack(t){
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.t === t));
 }
 
+function esRackDeHoy(fecha){
+  const texto = String(fecha || '').trim();
+  const ahora = new Date();
+  const hoy = [ahora.getFullYear(), ahora.getMonth() + 1, ahora.getDate()];
+  const iso = texto.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  const local = texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  const partes = iso ? [Number(iso[1]), Number(iso[2]), Number(iso[3])] : local ? [Number(local[3]), Number(local[2]), Number(local[1])] : [];
+  return partes.length === 3 && partes.every((parte, i) => parte === hoy[i]);
+}
+
 function renderRacks(){
   const cont = document.getElementById('rq-res');
   const fRack = document.getElementById('rq-rack').value.replace(/\D/g, '');
   const fSector = document.getElementById('rq-sector').value.trim().toLowerCase();
+  const racksHoy = racks.filter(r => esRackDeHoy(r.fecha));
 
-  const lista = racks.filter(r =>
+  const lista = racksHoy.filter(r =>
     (!fRack || r.rack === fRack) &&
     (!fSector || (r.sector + ' ' + r.lugar).toLowerCase().includes(fSector))
   );
 
   if (!lista.length){
     cont.innerHTML = `<div class="card empty"><i class="fa-solid fa-boxes-stacked"></i>
-      ${racks.length ? 'No hay reposiciones con esos filtros.' : 'No se pudieron cargar las reposiciones.'}</div>`;
+      ${racksHoy.length ? 'No hay reposiciones con esos filtros.' : 'No hay reposiciones de hoy.'}</div>`;
     return;
   }
 
@@ -821,7 +841,7 @@ function render(){
   document.getElementById('k-maq').textContent = new Set(mantenimientos.map(m => m.id)).size;
   document.getElementById('k-abiertas').textContent = pedidos.filter(p => (p.estado || '').toUpperCase() !== 'VERDE').length;
   document.getElementById('k-cerradas').textContent = pedidos.filter(p => (p.estado || '').toUpperCase() === 'VERDE').length;
-  document.getElementById('k-racks').textContent = racks.length;
+  document.getElementById('k-racks').textContent = racks.filter(r => esRackDeHoy(r.fecha)).length;
   renderFallas();
   renderRacks();
   llenarSelectRacks();
