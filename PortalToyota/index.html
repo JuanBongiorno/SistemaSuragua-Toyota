@@ -238,6 +238,7 @@ hr.sep{border:none;border-top:1px solid rgba(255,255,255,.08);margin:16px 0}
 
     <div class="tabs">
       <button class="active" data-t="consultar" onclick="tabRack('consultar')"><i class="fa-solid fa-magnifying-glass"></i> Consultar</button>
+      <button data-t="historico" onclick="tabRack('historico')"><i class="fa-solid fa-clock-rotate-left"></i> Histórico</button>
       <button data-t="cargar" onclick="tabRack('cargar')"><i class="fa-solid fa-plus"></i> Cargar</button>
     </div>
 
@@ -250,6 +251,14 @@ hr.sep{border:none;border-top:1px solid rgba(255,255,255,.08);margin:16px 0}
         <button class="btn sec" onclick="limpiarFiltrosRacks()"><i class="fa-solid fa-eraser"></i> Limpiar filtros</button>
       </div>
       <div id="rq-res"><div class="loader"><i class="fa-solid fa-circle-notch"></i> Cargando reposiciones…</div></div>
+    </div>
+
+    <div id="rk-tab-historico" style="display:none">
+      <div class="card">
+        <div class="field"><label>Nro de rack</label><input id="rh-rack" type="text" inputmode="numeric" placeholder="Ej: 24" autocomplete="off"></div>
+        <button class="btn" onclick="buscarHistoricoRack()"><i class="fa-solid fa-magnifying-glass"></i> Buscar histórico</button>
+      </div>
+      <div id="rh-res"></div>
     </div>
 
     <div id="rk-tab-cargar" style="display:none">
@@ -689,6 +698,7 @@ async function enviarReporte(){
 /* ═══════════════ RACKS ═══════════════ */
 function tabRack(t){
   document.getElementById('rk-tab-consultar').style.display = t === 'consultar' ? '' : 'none';
+  document.getElementById('rk-tab-historico').style.display = t === 'historico' ? '' : 'none';
   document.getElementById('rk-tab-cargar').style.display = t === 'cargar' ? '' : 'none';
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.t === t));
 }
@@ -754,6 +764,47 @@ function limpiarFiltrosRacks(){
   document.getElementById('rq-rack').value = '';
   document.getElementById('rq-sector').value = '';
   renderRacks();
+}
+
+function buscarHistoricoRack(){
+  const q = document.getElementById('rh-rack').value.replace(/\D/g, '').trim();
+  const cont = document.getElementById('rh-res');
+  document.getElementById('rh-rack').value = q;
+  if (!q){ cont.innerHTML = ''; return toast('Ingresá el nro de rack', '#ffc107'); }
+
+  const lista = racks.filter(r => r.rack === q);
+  if (!lista.length){
+    cont.innerHTML = `<div class="card empty"><i class="fa-solid fa-boxes-stacked"></i>
+      No se encontraron reposiciones históricas para el rack <b>${esc(q)}</b>.</div>`;
+    return;
+  }
+
+  const u = lista[0];
+  let html = `<div class="card">
+    <span class="tag">Rack ${esc(q)}</span>
+    <span class="tag ok">${lista.length} reposición(es)</span>
+    <hr class="sep">
+    <label>Última reposición</label>
+    <div class="report">Fecha: ${esc(u.fecha)}
+Llenos: ${esc(u.llenos)}   ·   Vacíos: ${esc(u.vacios)}
+Sector: ${esc(u.sector) || '—'}
+Lugar: ${esc(u.lugar) || '—'}
+Observaciones: ${esc(u.observaciones) || '—'}
+Operador: ${esc(u.operador) || '—'}</div>
+  </div>`;
+
+  html += `<div class="card"><label>Historial de reposiciones (${lista.length})</label>` +
+    lista.slice(0, 200).map(r => `<div class="item click verde" onclick="verRack('${r.key}')">
+      <strong>Rack ${esc(r.rack)}<i class="fa-solid fa-chevron-right chev"></i></strong>
+      <small><b>Fecha:</b> ${esc(r.fecha) || '—'}</small>
+      <small><b>Llenos:</b> ${esc(r.llenos)} · <b>Vacíos:</b> ${esc(r.vacios)}</small>
+      <small><b>Sector:</b> ${esc(r.sector) || '—'} · <b>Lugar:</b> ${esc(r.lugar) || '—'}</small>
+      <small><b>Observaciones:</b> ${esc(r.observaciones) || '—'}</small>
+      <small><b>Operador:</b> ${esc(r.operador) || '—'}${/^https?:/.test(r.foto) ? ' · <i class="fa-solid fa-image"></i> con foto' : ''}</small>
+    </div>`).join('') +
+    (lista.length > 200 ? `<div class="hint">Mostrando las 200 más recientes.</div>` : '') +
+    `</div>`;
+  cont.innerHTML = html;
 }
 
 function verRack(key){
@@ -856,6 +907,7 @@ function render(){
   document.getElementById('f-id').addEventListener('input', renderFallas);
   document.getElementById('rq-rack').addEventListener('input', renderRacks);
   document.getElementById('rq-sector').addEventListener('input', renderRacks);
+  document.getElementById('rh-rack').addEventListener('keydown', e => { if (e.key === 'Enter') buscarHistoricoRack(); });
   document.getElementById('rk-rack').addEventListener('change', alElegirRack);
   document.getElementById('q-id').addEventListener('keydown', e => { if (e.key === 'Enter') buscarMaquina(); });
 
