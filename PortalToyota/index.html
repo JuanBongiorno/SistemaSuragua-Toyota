@@ -426,11 +426,16 @@ function pedidosCache(){
 
 /* ═══════════════ NOTIFICACIÓN POR MAIL ═══════════════ */
 // La 1ª vez, FormSubmit manda un mail de activación a mailDestino que hay que confirmar.
-async function notificarPorMail(asunto, datos){
+async function notificarPorMail(asunto, datos, nombreRemitente = 'Portal Toyota'){
   if (CFG.mailWebApp){
     const res = await fetch(CFG.mailWebApp, {
       method: 'POST', redirect: 'follow', cache: 'no-cache',
-      body: JSON.stringify({ to: CFG.mailDestino, subject: asunto, data: datos })
+      body: JSON.stringify({
+        to: CFG.mailDestino,
+        subject: asunto,
+        senderName: nombreRemitente,
+        data: datos
+      })
     });
     const r = await res.json().catch(() => ({}));
     if (!res.ok || r.ok !== true) throw new Error('mail');
@@ -666,7 +671,7 @@ async function enviarReporte(event){
   let mailOk = false;
   if (ok){
     try {
-      await notificarPorMail(`Falla máquina ${nuevo.dispenser_id} - Portal Toyota`, {
+      await notificarPorMail(`Falla máquina ${nuevo.dispenser_id} - ${nuevo.cliente_usuario} - Portal Toyota`, {
         'Máquina': nuevo.dispenser_id,
         'Reportado por': nuevo.cliente_usuario,
         'Fecha': nuevo.fecha,
@@ -676,7 +681,7 @@ async function enviarReporte(event){
         'Observaciones': nuevo.observaciones,
         'Contacto': nuevo.contacto,
         'Extra': nuevo.extra || '-'
-      });
+      }, nuevo.cliente_usuario);
       mailOk = true;
     } catch {}
   }

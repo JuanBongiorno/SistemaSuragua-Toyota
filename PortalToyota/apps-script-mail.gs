@@ -19,6 +19,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     var datos = req.data || {};
+    var nombreRemitente = String(req.senderName || 'Portal Toyota').trim().slice(0, 80);
 
     var filas = Object.keys(datos).map(function (k) {
       return '<tr><td style="padding:6px 12px;font-weight:bold;background:#f2f6fa">' + k +
@@ -28,6 +29,7 @@ function doPost(e) {
     MailApp.sendEmail({
       to: req.to || DESTINO_POR_DEFECTO,
       subject: req.subject || 'Portal Toyota',
+      name: nombreRemitente,
       htmlBody: '<div style="font-family:Segoe UI,Arial,sans-serif">' +
                 '<h2 style="color:#003366">' + (req.subject || 'Portal Toyota') + '</h2>' +
                 '<table style="border-collapse:collapse;border:1px solid #dde5ee">' + filas + '</table>' +
