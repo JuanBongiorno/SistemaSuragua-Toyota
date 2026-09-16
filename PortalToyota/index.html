@@ -215,7 +215,7 @@ hr.sep{border:none;border-top:1px solid rgba(255,255,255,.08);margin:16px 0}
         <div class="field"><label>Extra</label><input id="r-extra" type="text" placeholder="Opcional"></div>
       </div>
       <button class="btn danger" id="btn-reportar" type="submit"><i class="fa-solid fa-paper-plane"></i> Enviar reporte</button>
-      <div class="hint">Al enviarlo se abrirá tu aplicación de correo con el reporte listo para enviar a logística. Si no hay conexión queda guardado en el dispositivo y se sube solo cuando vuelve internet.</div>
+      <div class="hint">Al enviarlo se registra el reporte y se notifica automáticamente por mail a logística. Si no hay conexión queda guardado en el dispositivo y se sube solo cuando vuelve internet.</div>
     </form>
   </section>
 
@@ -631,22 +631,6 @@ ${esc(p.tech_obs || '—')}</div>`;
 }
 
 /* ═══════════════ ENVIAR REPORTE DE FALLA ═══════════════ */
-function abrirCorreoReporte(nuevo){
-  const asunto = `Falla máquina ${nuevo.dispenser_id} - Portal Toyota`;
-  const cuerpo = [
-    `Máquina: ${nuevo.dispenser_id}`,
-    `Reportado por: ${nuevo.cliente_usuario}`,
-    `Fecha: ${nuevo.fecha}`,
-    `Sector: ${nuevo.sector}`,
-    `Lugar: ${nuevo.lugar}`,
-    `Desperfecto: ${nuevo.desperfecto}`,
-    `Observaciones: ${nuevo.observaciones}`,
-    `Contacto: ${nuevo.contacto}`,
-    `Extra: ${nuevo.extra || '-'}`
-  ].join('\n');
-  window.location.href = `mailto:${CFG.mailDestino}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
-}
-
 async function enviarReporte(event){
   event.preventDefault();
   const form = document.getElementById('form-reportar');
@@ -679,16 +663,33 @@ async function enviarReporte(event){
     guardarCola(cola);
   }
 
-  abrirCorreoReporte(nuevo);
+  let mailOk = false;
+  if (ok){
+    try {
+      await notificarPorMail(`Falla máquina ${nuevo.dispenser_id} - Portal Toyota`, {
+        'Máquina': nuevo.dispenser_id,
+        'Reportado por': nuevo.cliente_usuario,
+        'Fecha': nuevo.fecha,
+        'Sector': nuevo.sector,
+        'Lugar': nuevo.lugar,
+        'Desperfecto': nuevo.desperfecto,
+        'Observaciones': nuevo.observaciones,
+        'Contacto': nuevo.contacto,
+        'Extra': nuevo.extra || '-'
+      });
+      mailOk = true;
+    } catch {}
+  }
 
   ['r-id','r-usuario','r-sector','r-lugar','r-desperfecto','r-obs','r-contacto','r-extra']
     .forEach(id => document.getElementById(id).value = '');
 
   btn.disabled = false;
   toast(
-    ok ? 'Reporte enviado con exito!'
-       : 'Guardado sin conexión, se subirá solo',
-    ok ? '#3ddc7f' : '#ffc107'
+    !ok ? 'Guardado sin conexión, se subirá solo'
+        : mailOk ? 'Reporte enviado y notificado por mail'
+                 : 'Reporte registrado, pero falló el mail',
+    ok && mailOk ? '#3ddc7f' : '#ffc107'
   );
 
   if (ok) await cargarPedidos().catch(() => {});
