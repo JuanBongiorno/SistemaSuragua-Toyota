@@ -130,6 +130,12 @@ hr.sep{border:none;border-top:1px solid rgba(255,255,255,.08);margin:16px 0}
 .item.click:active{background:rgba(255,255,255,.09)}
 .chev{float:right;color:var(--cyan);opacity:.6;font-size:12px}
 .modal-box a{color:var(--cyan)}
+.diario-tabs{display:flex;gap:8px;margin:14px 0}
+.diario-tabs button{flex:1;padding:11px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--borde);color:rgba(255,255,255,.6);font-size:12px;font-weight:700;text-transform:uppercase}
+.diario-tabs button.active{background:rgba(0,212,255,.16);color:var(--cyan)}
+.diario-foto{margin:0 0 16px}
+.diario-foto iframe{display:block;width:100%;height:360px;max-height:60vh;border:0;background:#001a33}
+.diario-foto a{display:inline-block;margin-top:8px;color:var(--cyan);font-size:13px}
 @media (max-width:600px){
   main{width:100%;padding-left:12px;padding-right:12px}
   .row{grid-template-columns:minmax(0,1fr)}
@@ -177,6 +183,11 @@ hr.sep{border:none;border-top:1px solid rgba(255,255,255,.08);margin:16px 0}
         <strong>Reportes de falla</strong>
         <small>Estado y detalle de los reportes cargados</small>
       </button>
+      <button onclick="go('diario')">
+        <i class="fa-solid fa-truck"></i>
+        <strong>Reporte diario</strong>
+        <small>Bidones, pesada del camión y entregas por fecha</small>
+      </button>
       <button onclick="go('racks')">
         <i class="fa-solid fa-boxes-stacked"></i>
         <strong>Reposición de racks</strong>
@@ -215,7 +226,7 @@ hr.sep{border:none;border-top:1px solid rgba(255,255,255,.08);margin:16px 0}
         <div class="field"><label>Extra</label><input id="r-extra" type="text" placeholder="Opcional"></div>
       </div>
       <button class="btn danger" id="btn-reportar" type="submit"><i class="fa-solid fa-paper-plane"></i> Enviar reporte</button>
-      <div class="hint">Al enviarlo se registra el reporte y se notifica automáticamente por mail a logística. Si no hay conexión queda guardado en el dispositivo y se sube solo cuando vuelve internet.</div>
+      <div class="hint">Al enviarlo se registra el reporte y se notifica por mail a logística. Si queda pendiente, conservá los datos del navegador y abrí el portal con conexión para reintentarlo.</div>
     </form>
   </section>
 
@@ -230,6 +241,18 @@ hr.sep{border:none;border-top:1px solid rgba(255,255,255,.08);margin:16px 0}
       <button class="btn sec" onclick="limpiarFiltrosFallas()"><i class="fa-solid fa-eraser"></i> Limpiar filtros</button>
     </div>
     <div id="f-lista"><div class="loader"><i class="fa-solid fa-circle-notch"></i> Cargando reportes…</div></div>
+  </section>
+
+  <section class="view" id="v-diario">
+    <h2 class="title">Reporte diario</h2>
+    <form class="card" onsubmit="buscarReporteDiario(event)">
+      <div class="field">
+        <label for="diario-fecha">Fecha del reparto</label>
+        <input id="diario-fecha" type="date" required>
+      </div>
+      <button class="btn" type="submit"><i class="fa-solid fa-magnifying-glass"></i> Buscar reportes</button>
+    </form>
+    <div id="diario-res" aria-live="polite"><div class="card empty"><i class="fa-solid fa-calendar"></i> Seleccioná una fecha para consultar los reportes.</div></div>
   </section>
 
   <!-- ══════════ RACKS ══════════ -->
@@ -283,6 +306,7 @@ hr.sep{border:none;border-top:1px solid rgba(255,255,255,.08);margin:16px 0}
   <button data-v="consulta" onclick="go('consulta')"><i class="fa-solid fa-magnifying-glass"></i>Máquina</button>
   <button data-v="reportar" onclick="go('reportar')"><i class="fa-solid fa-triangle-exclamation"></i>Reportar</button>
   <button data-v="fallas" onclick="go('fallas')"><i class="fa-solid fa-clipboard-list"></i>Fallas</button>
+  <button data-v="diario" onclick="go('diario')"><i class="fa-solid fa-truck"></i>Diario</button>
   <button data-v="racks" onclick="go('racks')"><i class="fa-solid fa-boxes-stacked"></i>Racks</button>
 </nav>
 
@@ -303,6 +327,7 @@ const CFG = {
   sheetGid: '2119377470',
   racksSheetId: '1MbnWYwj9f0B_8x2uC08psKHDvjjQFtwGQZVbULCNQ8k',
   racksSheetGid: '0',
+  diarioSheetGid: '1406872889',
   supabaseUrl: 'https://bqabeuurepaezrvrvjls.supabase.co',
   supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJxYWJldXVyZXBhZXpydnJ2amxzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMwODM1ODIsImV4cCI6MjA5ODY1OTU4Mn0.V7IbAR36FGDwaagJ9rgfq3mKphdr6Kr1ayZtxpiCFyg',
   racksWebApp: 'https://script.google.com/macros/s/AKfycbzHD8kSEqNOPxwDpnkYz9x6kk90RENW-ZMpejVnIV1qPclbWJO8I0Fn7AOTfCdepBpPag/exec',
@@ -319,6 +344,7 @@ let pedidos = [];         // desde Supabase
 
 /* ═══════════════ NAVEGACIÓN ═══════════════ */
 function go(v){
+  if (v === 'diario') inicializarFechaDiaria();
   document.querySelectorAll('.view').forEach(e => e.classList.remove('active'));
   document.getElementById('v-' + v).classList.add('active');
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.v === v));
@@ -457,22 +483,71 @@ function colaPendiente(){
 }
 function guardarCola(c){ localStorage.setItem('cola_reportes', JSON.stringify(c)); }
 
-async function procesarCola(){
-  if (!navigator.onLine) return;
+function encolarReporte(reporte, registrado = false){
   const cola = colaPendiente();
-  if (!cola.length) return;
-  const quedan = [];
-  for (const item of cola){
-    const { error } = await db.from('pedidos').insert([item]);
-    if (error) quedan.push(item);
+  cola.push({ colaId: Date.now() + '-' + Math.random().toString(36).slice(2), reporte, registrado });
+  guardarCola(cola);
+}
+
+async function notificarReporte(reporte){
+  return notificarPorMail(`Falla máquina ${reporte.dispenser_id} - ${reporte.cliente_usuario} - Portal Toyota`, {
+    'Máquina': reporte.dispenser_id,
+    'Reportado por': reporte.cliente_usuario,
+    'Fecha': reporte.fecha,
+    'Sector': reporte.sector,
+    'Lugar': reporte.lugar,
+    'Desperfecto': reporte.desperfecto,
+    'Observaciones': reporte.observaciones,
+    'Contacto': reporte.contacto,
+    'Extra': reporte.extra || '-'
+  });
+}
+
+let procesandoCola = false;
+async function procesarCola(){
+  if (!navigator.onLine || procesandoCola) return;
+  procesandoCola = true;
+  try {
+    if (navigator.locks){
+      await navigator.locks.request('portal-toyota-cola-reportes', { ifAvailable: true }, async lock => {
+        if (lock) await sincronizarCola();
+      });
+    } else {
+      await sincronizarCola();
+    }
+  } finally {
+    procesandoCola = false;
   }
-  guardarCola(quedan);
-  pintarRed();
-  if (quedan.length < cola.length){
-    toast('Reportes pendientes sincronizados', '#3ddc7f');
-    await cargarPedidos().catch(() => {});
-    render();
-  }
+}
+
+async function sincronizarCola(){
+    const cola = colaPendiente().map(item => item.colaId && item.reporte ? item : {
+      colaId: Date.now() + '-' + Math.random().toString(36).slice(2), reporte: item, registrado: false
+    });
+    if (!cola.length) return;
+    guardarCola(cola);
+    let sincronizados = 0;
+    let hayRegistrosNuevos = false;
+    for (const item of cola){
+      try {
+        if (!item.registrado){
+          const { error } = await db.from('pedidos').insert([item.reporte]);
+          if (error) continue;
+          item.registrado = true;
+          hayRegistrosNuevos = true;
+          guardarCola(colaPendiente().map(pendiente => pendiente.colaId === item.colaId ? item : pendiente));
+        }
+        await notificarReporte(item.reporte);
+        guardarCola(colaPendiente().filter(pendiente => pendiente.colaId !== item.colaId));
+        sincronizados++;
+      } catch {}
+    }
+    pintarRed();
+    if (sincronizados) toast('Reportes pendientes sincronizados y notificados', '#3ddc7f');
+    if (hayRegistrosNuevos){
+      await cargarPedidos().catch(() => {});
+      render();
+    }
 }
 
 /* ═══════════════ CONSULTA DE MÁQUINA ═══════════════ */
@@ -509,7 +584,7 @@ Observaciones: ${esc(ult.observaciones) || '—'}
 Registrado por: ${esc(ult.usuario) || '—'}</div>`
     : `<div class="hint">Sin mantenimientos registrados para esta máquina.</div>`;
 
-  html += `<button class="btn danger" style="margin-top:14px" onclick="reportarDesde('${esc(q)}','${esc(ult ? ult.sector : '')}','${esc(ult ? ult.lugar : '')}')">
+  html += `<button class="btn danger" style="margin-top:14px" onclick="reportarDesdeConsulta('${q}')">
     <i class="fa-solid fa-triangle-exclamation"></i> Reportar falla de esta máquina</button></div>`;
 
   html += `<div class="card"><label>Histórico de mantenimientos (${hist.length})</label>`;
@@ -534,6 +609,18 @@ Registrado por: ${esc(ult.usuario) || '—'}</div>`
   cont.innerHTML = html;
 }
 
+function reportarDesdeConsulta(id){
+  const mantenimiento = mantenimientos.find(m => m.id === id);
+  reportarDesde(id, mantenimiento?.sector, mantenimiento?.lugar);
+}
+
+function reportarDesdeMantenimiento(key){
+  const mantenimiento = mantenimientos.find(m => m.key === key);
+  if (!mantenimiento) return;
+  cerrarModal();
+  reportarDesde(mantenimiento.id, mantenimiento.sector, mantenimiento.lugar);
+}
+
 function reportarDesde(id, sector, lugar){
   document.getElementById('r-id').value = id;
   document.getElementById('r-sector').value = sector || '';
@@ -556,7 +643,7 @@ Observaciones:
 ${esc(m.observaciones) || 'Sin observaciones'}
 
 Registrado por: ${esc(m.usuario) || '—'}</div>
-  <button class="btn danger" style="margin-top:14px" onclick="cerrarModal();reportarDesde('${esc(m.id)}','${esc(m.sector)}','${esc(m.lugar)}')">
+  <button class="btn danger" style="margin-top:14px" onclick="reportarDesdeMantenimiento('${m.key}')">
     <i class="fa-solid fa-triangle-exclamation"></i> Reportar falla de esta máquina</button>`);
 }
 
@@ -593,6 +680,111 @@ function limpiarFiltrosFallas(){
   document.getElementById('f-fecha').value = '';
   document.getElementById('f-id').value = '';
   renderFallas();
+}
+
+async function obtenerReportesDiarios(fecha){
+  const filas = await leerSheet(CFG.racksSheetId, CFG.diarioSheetGid);
+  const reportes = new Map();
+  for (const fila of filas){
+    const celdas = fila.c || [];
+    const id = String(celda(celdas, 8)).trim();
+    if (!id) continue;
+    if (!reportes.has(id)) reportes.set(id, { id, entregas: [] });
+    const reporte = reportes.get(id);
+    const fechaOriginal = celdas[0]?.v;
+    if (fechaOriginal != null && fechaOriginal !== ''){
+      const fechaGoogle = String(fechaOriginal).match(/^Date\((\d+),(\d+),(\d+)/);
+      const fechaLocal = String(celda(celdas, 0)).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      reporte.fecha = fechaGoogle
+        ? [fechaGoogle[1], String(Number(fechaGoogle[2]) + 1).padStart(2, '0'), fechaGoogle[3].padStart(2, '0')].join('-')
+        : fechaLocal ? [fechaLocal[3], fechaLocal[2].padStart(2, '0'), fechaLocal[1].padStart(2, '0')].join('-')
+        : String(fechaOriginal).slice(0, 10);
+      reporte.operador = celda(celdas, 1);
+      reporte.total_bidones = celda(celdas, 2);
+      reporte.pesada = celda(celdas, 3);
+      reporte.foto_remito = celda(celdas, 6);
+      reporte.foto_pesada = celda(celdas, 7);
+    }
+    const lugar = String(celda(celdas, 4)).trim();
+    if (lugar.toUpperCase() === 'TOTAL'){
+      reporte.total_entregas = celda(celdas, 5);
+    } else if (lugar){
+      reporte.entregas.push({ lugar, cantidad: celda(celdas, 5) });
+    }
+  }
+  return [...reportes.values()].filter(reporte => reporte.fecha === fecha).reverse();
+}
+
+function inicializarFechaDiaria(){
+  const campo = document.getElementById('diario-fecha');
+  if (campo.value) return;
+  const hoy = new Date();
+  campo.value = [hoy.getFullYear(), String(hoy.getMonth() + 1).padStart(2, '0'), String(hoy.getDate()).padStart(2, '0')].join('-');
+}
+
+function cambiarVistaReporteDiario(boton, vista){
+  const reporte = boton.closest('.diario-reporte');
+  reporte.querySelectorAll('.diario-tabs button').forEach(elemento => {
+    const activo = elemento.dataset.vista === vista;
+    elemento.classList.toggle('active', activo);
+    elemento.setAttribute('aria-pressed', String(activo));
+  });
+  reporte.querySelectorAll('[data-diario-panel]').forEach(panel => {
+    panel.hidden = panel.dataset.diarioPanel !== vista;
+  });
+}
+
+function fotoReporteDiario(nombre, enlace){
+  const url = String(enlace || '').trim();
+  const archivo = url.match(/^https:\/\/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)(?:\/|\?|$)/i);
+  if (!archivo) return `<div class="hint">${esc(nombre)}: no disponible.</div>`;
+  const vista = 'https://drive.google.com/file/d/' + archivo[1] + '/preview';
+  return `<figure class="diario-foto"><label>${esc(nombre)}</label>
+    <iframe src="${esc(vista)}" title="${esc(nombre)}" loading="lazy" allow="fullscreen"></iframe>
+    <a href="${esc(url)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir en Google Drive</a></figure>`;
+}
+
+let consultaDiaria = 0;
+async function buscarReporteDiario(event){
+  event.preventDefault();
+  const fecha = document.getElementById('diario-fecha').value;
+  const cont = document.getElementById('diario-res');
+  if (!fecha) return;
+  const consulta = ++consultaDiaria;
+  cont.innerHTML = '<div class="loader"><i class="fa-solid fa-circle-notch"></i> Buscando reportes…</div>';
+  try {
+    const reportes = await obtenerReportesDiarios(fecha);
+    if (consulta !== consultaDiaria) return;
+    if (!Array.isArray(reportes)) throw new Error('Respuesta inválida');
+    if (!reportes.length){
+      cont.innerHTML = '<div class="card empty"><i class="fa-solid fa-clipboard"></i> No hay reportes para la fecha seleccionada.</div>';
+      return;
+    }
+    cont.innerHTML = reportes.map(reporte => {
+      const entregas = Array.isArray(reporte.entregas) ? reporte.entregas : [];
+      return `<div class="card diario-reporte">
+        <label>Fecha del reparto</label><div class="report">${esc(reporte.fecha ?? fecha)}</div>
+        <div style="margin-top:14px"><label>Operador</label><div class="report">${esc(reporte.operador || '—')}</div></div>
+        <div class="row" style="margin-top:14px">
+          <div><label>Bidones vendidos</label><div class="report">${esc(reporte.total_bidones ?? '—')}</div></div>
+          <div><label>Pesada del camión</label><div class="report">${esc(reporte.pesada ?? '—')}</div></div>
+        </div>
+        <div class="diario-tabs" aria-label="Vista del reporte">
+          <button type="button" class="active" data-vista="detalle" aria-pressed="true" onclick="cambiarVistaReporteDiario(this,'detalle')"><i class="fa-solid fa-list"></i> Detalle</button>
+          <button type="button" data-vista="fotos" aria-pressed="false" onclick="cambiarVistaReporteDiario(this,'fotos')"><i class="fa-solid fa-image"></i> Fotos</button>
+        </div>
+        <div data-diario-panel="detalle"><label>Detalle de entregas</label>
+        ${entregas.length ? entregas.map(entrega => `<div class="item"><strong>${esc(entrega.lugar ?? '—')}</strong><small><b>Bidones:</b> ${esc(entrega.cantidad ?? '—')}</small></div>`).join('') : '<div class="hint">Sin detalle de entregas.</div>'}
+        <div class="report"><strong>Total de bidones entregados: ${esc(reporte.total_entregas === '' || reporte.total_entregas == null ? '—' : reporte.total_entregas)}</strong></div>
+        </div><div data-diario-panel="fotos" hidden>
+          ${fotoReporteDiario('Foto del remito', reporte.foto_remito)}
+          ${fotoReporteDiario('Foto de la pesada', reporte.foto_pesada)}
+        </div>
+      </div>`;
+    }).join('');
+  } catch {
+    if (consulta === consultaDiaria) cont.innerHTML = '<div class="card empty"><i class="fa-solid fa-triangle-exclamation"></i> No se pudieron consultar los reportes. Intentá nuevamente.</div>';
+  }
 }
 
 function verFalla(id){
@@ -659,31 +851,32 @@ async function enviarReporte(event){
 
   let ok = false;
   if (navigator.onLine){
-    const { error } = await db.from('pedidos').insert([nuevo]);
-    ok = !error;
+    try {
+      const { error } = await db.from('pedidos').insert([nuevo]);
+      ok = !error;
+    } catch {}
   }
   if (!ok){
-    const cola = colaPendiente();
-    cola.push(nuevo);
-    guardarCola(cola);
+    try {
+      encolarReporte(nuevo);
+    } catch {
+      btn.disabled = false;
+      return toast('No se pudo guardar el reporte. Conservá el formulario e intentá nuevamente.', '#ff4444');
+    }
   }
 
   let mailOk = false;
+  let mailPendiente = false;
   if (ok){
     try {
-      await notificarPorMail(`Falla máquina ${nuevo.dispenser_id} - ${nuevo.cliente_usuario} - Portal Toyota`, {
-        'Máquina': nuevo.dispenser_id,
-        'Reportado por': nuevo.cliente_usuario,
-        'Fecha': nuevo.fecha,
-        'Sector': nuevo.sector,
-        'Lugar': nuevo.lugar,
-        'Desperfecto': nuevo.desperfecto,
-        'Observaciones': nuevo.observaciones,
-        'Contacto': nuevo.contacto,
-        'Extra': nuevo.extra || '-'
-      }, nuevo.cliente_usuario);
+      await notificarReporte(nuevo);
       mailOk = true;
-    } catch {}
+    } catch {
+      try {
+        encolarReporte(nuevo, true);
+        mailPendiente = true;
+      } catch {}
+    }
   }
 
   ['r-id','r-usuario','r-sector','r-lugar','r-desperfecto','r-obs','r-contacto','r-extra']
@@ -691,9 +884,10 @@ async function enviarReporte(event){
 
   btn.disabled = false;
   toast(
-    !ok ? 'Guardado sin conexión, se subirá solo'
+    !ok ? 'Reporte guardado en este dispositivo; se reintentará con conexión'
         : mailOk ? 'Reporte enviado y notificado por mail'
-                 : 'Reporte registrado, pero falló el mail',
+           : mailPendiente ? 'Reporte registrado; el mail quedó pendiente'
+           : 'Reporte registrado, pero falló el mail. Avisá a logística.',
     ok && mailOk ? '#3ddc7f' : '#ffc107'
   );
 
@@ -870,12 +1064,15 @@ async function enviarRack(){
   btn.disabled = true;
   toast('Enviando pedido…');
 
-  // 'observaciones' es la columna donde la planilla actual guarda el texto libre
-  fetch(CFG.racksWebApp, {
-    method: 'POST', mode: 'no-cors', cache: 'no-cache',
-    body: JSON.stringify({ ...p, observaciones: 'PEDIDO: ' + p.pedido, operador: '', llenos: '', vacios: '', imagen: '' })
-  }).catch(() => {});
-
+  let envioPlanilla = false;
+  let mailOk = false;
+  try {
+    await fetch(CFG.racksWebApp, {
+      method: 'POST', mode: 'no-cors', cache: 'no-cache',
+      body: JSON.stringify({ ...p, observaciones: 'PEDIDO: ' + p.pedido, operador: '', llenos: '', vacios: '', imagen: '' })
+    });
+    envioPlanilla = true;
+  } catch {}
   try {
     await notificarPorMail(`Pedido de reposición — Rack ${p.rack} — Portal Toyota`, {
       'Nro de rack': p.rack,
@@ -884,13 +1081,19 @@ async function enviarRack(){
       'Pedido': p.pedido,
       'Fecha': new Date().toLocaleString('es-AR')
     });
-    toast('Pedido enviado y notificado por mail', '#3ddc7f');
-  } catch {
-    toast('Pedido registrado, pero falló el mail', '#ffc107');
-  }
+    mailOk = true;
+  } catch {}
 
-  document.getElementById('rk-rack').value = '';
-  ['rk-sector','rk-lugar','rk-pedido'].forEach(id => document.getElementById(id).value = '');
+  if (envioPlanilla){
+    document.getElementById('rk-rack').value = '';
+    ['rk-sector','rk-lugar','rk-pedido'].forEach(id => document.getElementById(id).value = '');
+  }
+  toast(
+    !envioPlanilla ? (mailOk ? 'Falló el envío a la planilla; mail enviado. Revisá antes de reenviar.' : 'Fallaron el envío a la planilla y el mail. Revisá antes de reenviar.')
+      : mailOk ? 'Mail enviado. No se puede confirmar el registro en la planilla.'
+      : 'Envío a planilla sin confirmar y falló el mail. Revisá antes de reenviar.',
+    '#ffc107'
+  );
   btn.disabled = false;
 }
 
@@ -909,6 +1112,7 @@ function render(){
 (async function init(){
   pintarRed();
   pedidos = pedidosCache();
+  inicializarFechaDiaria();
 
   document.getElementById('f-fecha').addEventListener('change', renderFallas);
   document.getElementById('f-id').addEventListener('input', renderFallas);
@@ -928,6 +1132,7 @@ function render(){
 
   render();
   procesarCola();
+  setInterval(procesarCola, 60000);
 
   const qs = new URLSearchParams(location.search).get('id');
   if (qs){ go('consulta'); buscarMaquina(qs); }
