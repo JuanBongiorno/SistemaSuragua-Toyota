@@ -175,47 +175,53 @@ test('período inclusivo, totales coherentes, racks sin visitas y foto históric
   assert.match(element('racks-contenido').innerHTML, /No hay racks actuales/);
 });
 
-test('endpoint exige identidad autorizada y no transforma fallos en datos vacíos', async () => {
+test('al abrir racks consulta directamente sin pedir acceso con Google', async () => {
+  const { context, element } = frontend();
+  let requests = 0;
+  context.fetch = async (url, options) => {
+    requests++;
+    assert.equal(url, '/api/racks-sector');
+    assert.equal(options.cache, 'no-store');
+    return { ok: true, text: async () => JSON.stringify({
+      ok: true, version: 1, hoy: '2026-12-11', zonaHoraria: 'UTC',
+      sectores: ['NUEVO'], racks: [], visitas: []
+    }) };
+  };
+  await context.iniciarRacksSector();
+  assert.equal(requests, 1);
+  assert.match(element('racks-contenido').innerHTML, /NUEVO/);
+  assert.doesNotMatch(element('racks-contenido').innerHTML, /Cerrar sesión/);
+});
+
+test('endpoint público consulta sin login y no transforma fallos en datos vacíos', async () => {
   const previous = { ...process.env };
   const oldFetch = global.fetch;
   Object.assign(process.env, {
-    GOOGLE_CLIENT_ID: 'client', RACKS_ALLOWED_EMAILS: 'authorized@example.com',
     PORTAL_TOYOTA_SECRET: 's'.repeat(32), RACKS_SCRIPT_URL: 'https://script.google.com/macros/s/test/exec'
   });
   const { handler } = require('../netlify/functions/racks-sector');
-  const event = { httpMethod: 'POST', headers: { authorization: 'Bearer token' } };
+  const event = { httpMethod: 'GET', headers: {} };
   let calls = 0;
   try {
-    global.fetch = async () => {
+    global.fetch = async (url, options) => {
       calls++;
-      return { ok: true, text: async () => JSON.stringify({ aud: 'client', iss: 'https://accounts.google.com', email_verified: 'true', exp: String(Date.now() / 1000 + 300), email: 'other@example.com' }) };
+      assert.equal(String(url), process.env.RACKS_SCRIPT_URL);
+      assert.equal(JSON.parse(options.body).secreto, process.env.PORTAL_TOYOTA_SECRET);
+      return { ok: true, text: async () => JSON.stringify({ ok: true, version: 1, sectores: ['NUEVO'], racks: [], visitas: [] }) };
     };
-    assert.equal((await handler(event)).statusCode, 403);
+    const success = await handler(event);
+    assert.equal(success.statusCode, 200);
+    assert.equal(JSON.parse(success.body).sectores[0], 'NUEVO');
+    assert.equal(success.body.includes(process.env.PORTAL_TOYOTA_SECRET), false);
     assert.equal(calls, 1);
-    process.env.RACKS_ALLOWED_EMAILS = '*';
-    global.fetch = async url => String(url).includes('tokeninfo')
-      ? { ok: true, text: async () => JSON.stringify({ aud: 'client', iss: 'accounts.google.com', email_verified: true, exp: String(Date.now() / 1000 + 300), email: 'other@example.com' }) }
-      : { ok: true, text: async () => JSON.stringify({ ok: true, version: 1, sectores: [], racks: [], visitas: [] }) };
-    assert.equal((await handler(event)).statusCode, 200);
-    global.fetch = async () => ({ ok: true, text: async () => JSON.stringify({
-      aud: 'client', iss: 'accounts.google.com', email_verified: false, exp: String(Date.now() / 1000 + 300), email: 'other@example.com'
-    }) });
-    assert.equal((await handler(event)).statusCode, 403);
-    process.env.RACKS_ALLOWED_EMAILS = 'authorized@example.com';
-    assert.equal((await handler({ httpMethod: 'POST', headers: {} })).statusCode, 401);
-    global.fetch = async url => String(url).includes('tokeninfo')
-      ? { ok: true, text: async () => JSON.stringify({ aud: 'client', iss: 'accounts.google.com', email_verified: true, exp: String(Date.now() / 1000 + 300), email: 'authorized@example.com' }) }
-      : { ok: true, text: async () => JSON.stringify({ ok: false }) };
+    assert.equal((await handler({ httpMethod: 'POST', headers: {} })).statusCode, 405);
+    global.fetch = async () => ({ ok: true, text: async () => JSON.stringify({ ok: false, error: 'Acceso denegado' }) });
     const failed = await handler(event);
     assert.equal(failed.statusCode, 502);
     assert.equal(JSON.parse(failed.body).ok, false);
-    global.fetch = async url => String(url).includes('tokeninfo')
-      ? { ok: true, text: async () => JSON.stringify({ aud: 'client', iss: 'accounts.google.com', email_verified: 'true', exp: String(Date.now() / 1000 + 300), email: 'authorized@example.com' }) }
-      : { ok: true, text: async () => JSON.stringify({ ok: true, version: 1, sectores: ['NUEVO'], racks: [], visitas: [] }) };
-    assert.equal(JSON.parse((await handler(event)).body).sectores[0], 'NUEVO');
   } finally {
     global.fetch = oldFetch;
-    for (const key of ['GOOGLE_CLIENT_ID', 'RACKS_ALLOWED_EMAILS', 'PORTAL_TOYOTA_SECRET', 'RACKS_SCRIPT_URL']) {
+    for (const key of ['PORTAL_TOYOTA_SECRET', 'RACKS_SCRIPT_URL']) {
       if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key];
     }
   }

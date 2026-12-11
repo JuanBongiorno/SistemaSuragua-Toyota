@@ -1,5 +1,5 @@
 const racksSector = {
-  token: '', datos: null, sector: null, desde: '', hasta: '', consulta: 0, inicializado: false
+  datos: null, sector: null, desde: '', hasta: '', consulta: 0, inicializado: false
 };
 const racksEndpoint = '/api/racks-sector';
 
@@ -18,39 +18,7 @@ async function leerJsonRespuesta(res, mensajeHtml) {
 async function iniciarRacksSector() {
   if (racksSector.inicializado) return;
   racksSector.inicializado = true;
-  const cont = document.getElementById('racks-contenido');
-  cont.innerHTML = '<div class="loader"><i class="fa-solid fa-circle-notch"></i> Preparando acceso…</div>';
-  try {
-    const res = await fetch(racksEndpoint, { cache: 'no-store' });
-    const config = await leerJsonRespuesta(res, 'La consulta de racks no está disponible en el servidor.');
-    if (!res.ok || !config.clientId) throw new Error(config.error || 'Configuración inválida.');
-    if (!window.google?.accounts?.id) throw new Error('No se pudo cargar el acceso de Google. Intentá nuevamente.');
-    google.accounts.id.initialize({ client_id: config.clientId, callback: accesoRacks });
-    google.accounts.id.renderButton(document.getElementById('racks-login'), { theme: 'outline', size: 'large' });
-    document.getElementById('racks-acceso').hidden = false;
-    cont.innerHTML = '';
-  } catch (error) {
-    racksSector.inicializado = false;
-    cont.innerHTML = `<div class="card" role="alert">${esc(error.message)}<div class="rack-acciones" style="margin-top:14px"><button class="btn sec" onclick="iniciarRacksSector()">Reintentar</button></div></div>`;
-  }
-}
-
-function accesoRacks(respuesta) {
-  racksSector.token = respuesta.credential;
-  document.getElementById('racks-acceso').hidden = true;
-  actualizarRacksSector();
-}
-
-function salirRacksSector() {
-  racksSector.consulta++;
-  racksSector.token = '';
-  racksSector.datos = null;
-  racksSector.sector = null;
-  racksSector.desde = '';
-  racksSector.hasta = '';
-  google.accounts.id.disableAutoSelect();
-  document.getElementById('racks-acceso').hidden = false;
-  document.getElementById('racks-contenido').innerHTML = '';
+  await actualizarRacksSector();
 }
 
 function validarDatosRacks(datos) {
@@ -75,18 +43,10 @@ async function actualizarRacksSector() {
   const cont = document.getElementById('racks-contenido');
   cont.innerHTML = '<div class="loader"><i class="fa-solid fa-circle-notch"></i> Consultando reposiciones…</div>';
   try {
-    const res = await fetch(racksEndpoint, {
-      method: 'POST', headers: { Authorization: 'Bearer ' + racksSector.token }, cache: 'no-store'
-    });
+    const res = await fetch(racksEndpoint, { cache: 'no-store' });
     const datos = await leerJsonRespuesta(res, 'El servidor devolvió una respuesta inválida. Volvé a desplegar el portal.');
     if (consulta !== racksSector.consulta) return;
-    if (!res.ok) {
-      if (res.status === 401 || res.status === 403) {
-        racksSector.token = '';
-        document.getElementById('racks-acceso').hidden = false;
-      }
-      throw new Error(datos.error || 'No se pudieron consultar las reposiciones.');
-    }
+    if (!res.ok) throw new Error(datos.error || 'No se pudieron consultar las reposiciones.');
     racksSector.datos = validarDatosRacks(datos);
     if (!racksSector.desde) racksSector.desde = datos.hoy.slice(0, 7) + '-01';
     if (!racksSector.hasta) racksSector.hasta = datos.hoy;
@@ -95,7 +55,7 @@ async function actualizarRacksSector() {
   } catch (error) {
     if (consulta !== racksSector.consulta) return;
     racksSector.datos = null;
-    cont.innerHTML = `<div class="card" role="alert">${esc(error.message)}${racksSector.token ? '<div class="rack-acciones" style="margin-top:14px"><button class="btn sec" onclick="actualizarRacksSector()">Reintentar</button></div>' : ''}</div>`;
+    cont.innerHTML = `<div class="card" role="alert">${esc(error.message)}<div class="rack-acciones" style="margin-top:14px"><button class="btn sec" onclick="actualizarRacksSector()">Reintentar</button></div></div>`;
   }
 }
 
@@ -112,7 +72,7 @@ function pintarRacksSector() {
   const datos = racksSector.datos;
   const cont = document.getElementById('racks-contenido');
   if (!datos) return;
-  const acciones = `<div class="rack-acciones"><button class="btn sec" onclick="actualizarRacksSector()">Actualizar información</button><button class="btn sec" onclick="salirRacksSector()">Cerrar sesión</button></div>`;
+  const acciones = `<div class="rack-acciones"><button class="btn sec" onclick="actualizarRacksSector()">Actualizar información</button></div>`;
   if (racksSector.sector === null) {
     cont.innerHTML = acciones + (datos.sectores.length
       ? `<div class="menu">${datos.sectores.map((sector, i) => `<button type="button" data-sector-index="${i}"><i class="fa-solid fa-boxes-stacked"></i><strong>${esc(sector)}</strong><small>Ver racks y reposiciones</small></button>`).join('')}</div>`
