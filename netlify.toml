@@ -1,6 +1,14 @@
 [build]
   publish = "PortalToyota"
 
+[functions]
+  directory = "netlify/functions"
+
+[[redirects]]
+  from = "/api/racks-sector"
+  to = "/.netlify/functions/racks-sector"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]
