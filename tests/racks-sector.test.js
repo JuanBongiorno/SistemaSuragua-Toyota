@@ -192,6 +192,16 @@ test('endpoint exige identidad autorizada y no transforma fallos en datos vacío
     };
     assert.equal((await handler(event)).statusCode, 403);
     assert.equal(calls, 1);
+    process.env.RACKS_ALLOWED_EMAILS = '*';
+    global.fetch = async url => String(url).includes('tokeninfo')
+      ? { ok: true, text: async () => JSON.stringify({ aud: 'client', iss: 'accounts.google.com', email_verified: true, exp: String(Date.now() / 1000 + 300), email: 'other@example.com' }) }
+      : { ok: true, text: async () => JSON.stringify({ ok: true, version: 1, sectores: [], racks: [], visitas: [] }) };
+    assert.equal((await handler(event)).statusCode, 200);
+    global.fetch = async () => ({ ok: true, text: async () => JSON.stringify({
+      aud: 'client', iss: 'accounts.google.com', email_verified: false, exp: String(Date.now() / 1000 + 300), email: 'other@example.com'
+    }) });
+    assert.equal((await handler(event)).statusCode, 403);
+    process.env.RACKS_ALLOWED_EMAILS = 'authorized@example.com';
     assert.equal((await handler({ httpMethod: 'POST', headers: {} })).statusCode, 401);
     global.fetch = async url => String(url).includes('tokeninfo')
       ? { ok: true, text: async () => JSON.stringify({ aud: 'client', iss: 'accounts.google.com', email_verified: true, exp: String(Date.now() / 1000 + 300), email: 'authorized@example.com' }) }

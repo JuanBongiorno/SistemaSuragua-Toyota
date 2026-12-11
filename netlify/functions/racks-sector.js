@@ -30,7 +30,7 @@ exports.handler = async function(event) {
     try { identity = JSON.parse(identityText); } catch { throw new Error('Respuesta inválida de Google'); }
     if (identity.aud !== clientId || !['accounts.google.com', 'https://accounts.google.com'].includes(identity.iss) ||
         ![true, 'true'].includes(identity.email_verified) || !Number.isFinite(Number(identity.exp)) || Number(identity.exp) <= Date.now() / 1000 ||
-        !allowed.includes(String(identity.email || '').toLowerCase())) {
+        !identity.email || (!allowed.includes('*') && !allowed.includes(String(identity.email).toLowerCase()))) {
       return response(403, { ok: false, error: 'Esta cuenta no está autorizada para consultar racks.' });
     }
     const endpoint = new URL(scriptUrl);
